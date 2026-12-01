@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { PremiumLoader } from '@/components/LeadershipLoader';
-import { Briefcase, MapPin, ChevronLeft, ChevronRight, Star, Download, Share2, ChevronDown, Phone, Search, X } from 'lucide-react';
+import { Briefcase, MapPin, ChevronLeft, ChevronRight, Download, Share2, ChevronDown, Phone, Search, X } from 'lucide-react';
 import { useTranslations } from '@/lib/TranslationContext';
 import { generateIdentityCardBlob } from '@/lib/identity-card';
 import PageIntro from '@/components/PageIntro';
@@ -42,6 +42,25 @@ const INDIAN_STATES = [
   'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu',
   'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'
 ];
+
+const NATIONAL_PRESIDENT: CommitteeMember = {
+  _id: 'president',
+  name: { en: 'Mr. Ranjeet Singh', hi: 'श्री रंजीत सिंह' },
+  position: { en: 'National President', hi: 'राष्ट्रीय अध्यक्ष' },
+  image: '/president.jpg',
+  bio: { en: 'Leading the Movement', hi: 'आंदोलन का नेतृत्व' },
+  mobileNumber: '+91 7376264269',
+  email: 'bahujankrantipartyma@gmail.com',
+  state: 'Uttar Pradesh',
+  address: {
+    street: '141, Dhansua PO Central Jail Fatehgarh Farrukhabad',
+    city: 'Farrukhabad',
+    state: 'Uttar Pradesh',
+    postalCode: '209602',
+    country: 'India',
+  },
+  type: 'NATIONAL',
+};
 
 export default function LeadershipPage() {
   const { t, locale } = useTranslations();
@@ -312,7 +331,7 @@ export default function LeadershipPage() {
   };
 
   const generateIdentityCard = async (member: CommitteeMember) => {
-    const blob = await generateIdentityCardBlob(resolveFullMember(member));
+    const blob = await generateIdentityCardBlob(resolveFullMember(member), locale);
     if (!blob) return;
 
     const nameEn = typeof member.name === 'string' ? member.name : member.name.en;
@@ -338,7 +357,7 @@ export default function LeadershipPage() {
 
   const shareWithCard = async (member: CommitteeMember) => {
     try {
-      const blob = await generateIdentityCardBlob(resolveFullMember(member));
+      const blob = await generateIdentityCardBlob(resolveFullMember(member), locale);
       if (!blob) {
         const name = getNameText(member.name);
         const position = getPositionText(member.position);
@@ -562,71 +581,14 @@ export default function LeadershipPage() {
             <div className="mb-12">
               {loading ? (
                 <PremiumLoader />
-              ) : nationalCommittee.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground">
-                  No national committee members found.
-                </div>
               ) : (
-                <div className="space-y-10 mt-6">
-                  <div className="grid grid-cols-1 lg:grid-cols-5 gap-0 border border-border rounded-lg overflow-hidden bg-card">
-                    <div className="lg:col-span-2 aspect-[4/5] lg:aspect-auto relative bg-muted min-h-[240px]">
-                      <Image
-                        src="/president.jpg"
-                        alt={t('leadership.nationalPresident', 'National President')}
-                        fill
-                        className="object-cover"
-                        priority
-                      />
-                    </div>
-                    <div className="lg:col-span-3 p-5 sm:p-8 flex flex-col justify-center border-t lg:border-t-0 lg:border-l border-border">
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-red-600 mb-3">
-                        <Star className="h-3 w-3 fill-red-600" />
-                        {t('leadership.nationalPresident', 'National President')}
-                      </span>
-                      <h3 className="text-xl sm:text-2xl font-semibold text-foreground leading-tight">
-                        {isHi ? 'श्री रंजीत सिंह' : 'Mr. Ranjeet Singh'}
-                      </h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed mt-3 mb-5">
-                        {t('leadership.leadingTheMovement', 'Leading the movement for social justice and equality through organization and public awareness.')}
-                      </p>
-                      <button
-                        onClick={() => setSelectedMember({
-                          _id: 'president',
-                          name: { en: 'Mr. Ranjeet Singh', hi: 'श्री रंजीत सिंह' },
-                          position: { en: 'National President', hi: 'राष्ट्रीय अध्यक्ष' },
-                          image: '/president.jpg',
-                          bio: { en: 'Leading the Movement', hi: 'आंदोलन का नेतृत्व' },
-                          mobileNumber: '+91 7376264269',
-                          email: 'bahujankrantipartyma@gmail.com',
-                          state: 'Uttar Pradesh',
-                          address: {
-                            street: '141, Dhansua PO Central Jail Fatehgarh Farrukhabad',
-                            city: 'Farrukhabad',
-                            state: 'Uttar Pradesh',
-                            postalCode: '209602',
-                            country: 'India',
-                          },
-                          type: 'NATIONAL',
-                        })}
-                        className="self-start text-sm font-medium text-red-600 hover:text-red-700"
-                      >
-                        {isHi ? 'पूरी प्रोफ़ाइल देखें →' : 'View full profile →'}
-                      </button>
-                    </div>
+                <div className="mt-6">
+                  <div className="flex overflow-x-auto pb-4 -mx-4 px-4 snap-x snap-mandatory sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <MemberCard member={NATIONAL_PRESIDENT} />
+                    {nationalCommittee.map((member) => (
+                      <MemberCard key={member._id} member={member} />
+                    ))}
                   </div>
-
-                  {nationalCommittee.length > 0 && (
-                    <div className="pt-8 border-t border-border">
-                      <h4 className="text-sm font-semibold text-foreground mb-5">
-                        {t('leadership.nationalCommittee', 'National Committee Members')}
-                      </h4>
-                      <div className="flex overflow-x-auto pb-4 -mx-4 px-4 snap-x snap-mandatory sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                        {nationalCommittee.map((member) => (
-                          <MemberCard key={member._id} member={member} />
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
             </div>

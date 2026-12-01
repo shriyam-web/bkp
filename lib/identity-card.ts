@@ -1,5 +1,7 @@
+import { create as createQrCode } from 'qrcode';
 import { formatDate } from '@/lib/utils';
 import { formatMemberAddress } from '@/lib/format-address';
+import { absoluteUrl } from '@/lib/site';
 import jsPDF from 'jspdf';
 
 export interface IdentityCardMember {
@@ -24,7 +26,7 @@ export interface IdentityCardMember {
 }
 
 const PLEDGE_TEXT =
-  'हम घोषणा करते हैं बहुजन क्रांति पार्टी (मार्क्सवाद अंबेडकरवाद) समाज में सामाजिक आर्थिक विषमता को समाप्त करके समाज के हर व्यक्ति को समानता के स्तर पर पहुंचना। कोई भी व्यक्ति बिना श्रम के नहीं खाएगा, हर किसी को श्रम करना होगा। मशीन आदि से उत्पादन होगा उसे समाज के सभी व्यक्तियों की हिस्सेदारी होगी। अंधविश्वास, आडंबर के नाम पर कोई शोषण नहीं कर सकेगा। धार्मिक उन्माद फैलाकर कोई जनता में कोई भी विघटन नहीं पैदा करेगा। व्यक्तिगत गरिमा के साथ सामाजिक आर्थिक राजनैतिक एवं सांस्कृतिक स्तर पर व्यवहारिक रूप से सभी बराबर होंगे, कोई छोटा व बड़ा नहीं होगा। ईमानदारी नैतिकता और पारदर्शता हमारी पार्टी के अलंकार होंगे। नए और बेहतर किस्म के इस समाज को समाजवादी समाज कहते हैं इस प्रकार के समाज की स्थापना करना ही डॉ. कार्लमार्क्स व डॉ. भीमराव अंबेडकर जी का सपना था। इसकी स्थापना किए बगैर मानव समाज एक सुखी, समृद्ध समाज नहीं बन सकता है जीवन की भारी से भारी कीमत देकर भी ऐसे समाज की स्थापना महंगी नहीं है। आओ हम सब प्राण पर से इस काम में जुट जाएं।';
+  'हम घोषणा करते हैं कि बहुजन क्रांति पार्टी (मार्क्सवाद अम्बेडकरवाद) समाज में व्याप्त सामाजिक आर्थिक विषमता को दूर करके सामाजिक समानता की स्थापना करेगी। मानव का श्रम मूल्यवान मानते हुए टेक्नोलॉजी के प्रयोग में सामूहिक उत्तरदायित्व महत्वपूर्ण होगा। अंधविश्वास शोषण आडंबर व धार्मिक उन्माद का कोई स्थान नहीं होगा। इन दिशाओं में बीकेपी क्रांतिकारी पहल करेगी। सामाजिक आर्थिक राजनैतिक सांस्कृतिक व मानवीय मूल्यों व मर्यादाओं की स्थापना ही डॉ कार्ल मार्क्स व डॉ भीम राव अम्बेडकर जी का सपना था बहुजन क्रान्ति पार्टी मार्क्सवाद अम्बेडकरवाद से जुड़ कर आज हम इन उदात्त लक्ष्यों की प्राप्ति हेतु आजीवन संघर्षरत रहने का संकल्प लेते हैं।';
 
 const FONT = '"Noto Sans Devanagari", "Noto Sans", Georgia, serif';
 
@@ -158,7 +160,7 @@ type DetailField = { label: string; value: string };
 function buildDetailFields(member: IdentityCardMember): DetailField[] {
   const fields: DetailField[] = [];
 
-  if (member._id) fields.push({ label: 'ID', value: member._id });
+  if (member._id) fields.push({ label: 'Digital ID', value: member._id });
   if (member.mobileNumber) fields.push({ label: 'PHONE', value: member.mobileNumber });
   if (member.email) fields.push({ label: 'EMAIL', value: member.email });
   if (member.state) fields.push({ label: 'STATE', value: member.state });
@@ -224,28 +226,46 @@ function drawPhotoFrame(
   ctx.fillRect(x, y, w, h);
 }
 
-function drawSeal(
+function profileUrl(memberId: string, locale: string) {
+  const loc = locale === 'hi' ? 'hi' : 'en';
+  return absoluteUrl(`/${loc}/leadership?memberId=${encodeURIComponent(memberId)}`);
+}
+
+function drawProfileQr(
   ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number
+  url: string,
+  right: number,
+  top: number
 ) {
+  const qr = createQrCode(url, { errorCorrectionLevel: 'M' });
+  const count = qr.modules.size;
+  const quiet = 4;
+  const modulePx = 2;
+  const size = (count + quiet * 2) * modulePx;
+  const x = right - size;
+  const y = top;
+
   ctx.save();
-  ctx.strokeStyle = C.goldLite;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r - 4, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = C.crimsonDeep;
-  ctx.font = `700 ${Math.round(r * 0.55)}px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('BKP', cx, cy);
-  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = C.white;
+  ctx.fillRect(x - 3, y - 3, size + 6, size + 6);
+  ctx.strokeStyle = C.line;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x - 3.5, y - 3.5, size + 7, size + 7);
+  ctx.fillStyle = C.ink;
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      if (qr.modules.get(row, col)) {
+        ctx.fillRect(
+          x + (col + quiet) * modulePx,
+          y + (row + quiet) * modulePx,
+          modulePx,
+          modulePx
+        );
+      }
+    }
+  }
   ctx.restore();
+  return { x, size };
 }
 
 function measureDetailBlock(
@@ -262,7 +282,8 @@ function measureDetailBlock(
 }
 
 export async function generateIdentityCardBlob(
-  memberInput: IdentityCardMember
+  memberInput: IdentityCardMember,
+  locale = 'en'
 ): Promise<Blob | null> {
   const member = normalizeMember(memberInput);
   const name = getName(member);
@@ -306,7 +327,7 @@ export async function generateIdentityCardBlob(
 
   const sideDetailsH = measureDetailBlock(measure, sideFields, textMaxW);
   const bodyContentH =
-    36 +
+    48 +
     nameLines.length * 34 +
     6 +
     nameHiLines.length * 20 +
@@ -325,7 +346,7 @@ export async function generateIdentityCardBlob(
     : [];
   const bioH = bioLines.length > 0 ? 28 + bioLines.length * 20 + 16 : 0;
 
-  const headerH = 118;
+  const headerH = 128;
   const bodyTop = OUTER + headerH + 8;
   const belowBlockH =
     (belowFields.length > 0 || bioLines.length > 0 ? 24 : 0) + belowDetailsH + bioH;
@@ -384,41 +405,41 @@ export async function generateIdentityCardBlob(
   ctx.font = `700 11px ${FONT}`;
   ctx.fillText('OFFICIAL MEMBER IDENTITY CARD', W / 2, y);
 
-  y += 26;
+  const partyName = 'बहुजन क्रांति पार्टी (मार्क्सवाद अम्बेडकरवाद)';
+  const qrLink = member._id ? profileUrl(member._id, locale) : '';
+  const qrRight = W - OUTER - 16;
+  const qrTop = OUTER + 36;
+  const qrPreview = qrLink ? createQrCode(qrLink, { errorCorrectionLevel: 'M' }) : null;
+  const qrSize = qrPreview ? (qrPreview.modules.size + 8) * 2 : 0;
+  const qrLeft = qrRight - qrSize;
+  const partyMaxW = qrSize
+    ? Math.min(W - (OUTER + 36) * 2, 2 * (qrLeft - 14 - W / 2))
+    : W - (OUTER + 36) * 2;
+  let partySize = 24;
+  ctx.font = `700 ${partySize}px ${FONT}`;
+  while (partySize > 16 && ctx.measureText(partyName).width > partyMaxW) {
+    partySize -= 1;
+    ctx.font = `700 ${partySize}px ${FONT}`;
+  }
+
+  y += 46;
   ctx.fillStyle = C.ink;
-  ctx.font = `700 28px ${FONT}`;
-  ctx.fillText('बहुजन क्रान्ति पार्टी', W / 2, y);
+  ctx.fillText(partyName, W / 2, y);
 
-  y += 18;
-  const flourishW = 120;
-  ctx.strokeStyle = C.goldLite;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(W / 2 - flourishW / 2, y);
-  ctx.lineTo(W / 2 + flourishW / 2, y);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(W / 2, y, 2.5, 0, Math.PI * 2);
-  ctx.fillStyle = C.crimson;
-  ctx.fill();
-
-  y += 20;
+  y += 28;
   ctx.fillStyle = C.gold;
   ctx.font = `600 13px ${FONT}`;
-  ctx.fillText('Bahujan Kranti Party · Leadership ID', W / 2, y);
+  ctx.fillText('Bahujan Kranti Party (Marxwaad - Ambedkarwaad)', W / 2, y);
 
   y += 18;
   ctx.fillStyle = C.muted;
   ctx.font = `400 12px ${FONT}`;
-  const scopeBits = [member.state, member.district, member.constituency, member.booth].filter(
-    Boolean
-  );
-  ctx.fillText(
-    scopeBits.length ? scopeBits.join('  ·  ') : 'Marxwaad – Ambedkarwaad',
-    W / 2,
-    y
-  );
+  ctx.fillText('Digital Identity Card', W / 2, y);
   ctx.textAlign = 'left';
+
+  if (qrLink) {
+    drawProfileQr(ctx, qrLink, qrRight, qrTop);
+  }
 
   // Body: photo + details
   const photoX = PAD + 4;
@@ -471,7 +492,7 @@ export async function generateIdentityCardBlob(
   ctx.fillRect(textX, textY - 12, badgeW, 22);
   ctx.fillStyle = C.white;
   ctx.fillText(badge, textX + 12, textY + 3);
-  textY += 34;
+  textY += 46;
 
   ctx.fillStyle = C.ink;
   textY = drawWrapped(ctx, name.en, textX, textY, textMaxW, 34, `700 30px ${FONT}`);
@@ -508,8 +529,6 @@ export async function generateIdentityCardBlob(
   for (const field of sideFields) {
     drawDetail(field.label, field.value, textX, textMaxW);
   }
-
-  drawSeal(ctx, W - PAD - 36, photoY + photoH - 28, 28);
 
   // Extra fields + bio below the photo row
   let belowY = bodyTop + bodyH;
